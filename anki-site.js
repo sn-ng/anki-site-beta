@@ -44,8 +44,12 @@ const SelectCheckedRandom = document.getElementById("select-checked-random")
 const ShareGroup = document.getElementById("share-group")
 const ShareQuestion = document.getElementById("share-question")
 const ShareCopyButton = document.getElementById("share-copy-button")
+const Hanei = document.getElementById("hanei")
 
-
+//バックアップ関係の定義
+const BackupButton = document.getElementById("backup-button")
+const RestoreFile = document.getElementById("restore-file")
+const RestoreButton = document.getElementById("restore-button")
 //=====================================================================
 //管理
 //=====================================================================
@@ -583,11 +587,15 @@ function updateShareGroup(){
 function createShareText(){
     const SelectedGroup = groups.find(group => group.id === ShareGroup.value)
     let ShareText = ""
-    SelectedGroup.questions.forEach(question=>{
+    SelectedGroup.questions.forEach((question,index)=>{
         ShareText += question.question
-        ShareText += "\t"
+        ShareText += "\n---\n"
        ShareText += question.answer
-       ShareText += "\n"
+
+       if(index !== SelectedGroup.questions.length -1){
+        ShareText += "\n+++\n"
+       }
+       
     })
     return ShareText
 }
@@ -616,6 +624,9 @@ ShareQuestion.value = createShareText()
     })
 }*/
 
+//=====================================================================
+//バックアップ
+//=====================================================================
 
 //=====================================================================
 //行動
@@ -736,14 +747,16 @@ ShareCopyButton.addEventListener("click",()=>{
     navigator.clipboard.writeText(ShareQuestion.value)
 })
 
-ShareQuestion.addEventListener("input",()=>{
+console.log(ShareQuestion.value.split("\n+++\n"))
+
+Hanei.addEventListener("click",()=>{
     const ChoiceGroup = groups.find(group=>group.id === ShareGroup.value)
-    const QuestionList = ShareQuestion.value.split("\n")
+    const QuestionList = ShareQuestion.value.split("\n+++\n")
 
     const NewQuestions = QuestionList
         .filter(item => item !== "")
         .map(item=>{
-        const Parts = item.split("\t")
+        const Parts = item.split("\n---\n")
         return {
             question:Parts[0],
             answer:Parts[1],
@@ -752,6 +765,23 @@ ShareQuestion.addEventListener("input",()=>{
     })
     ChoiceGroup.questions = NewQuestions
     SaveGroups()
+
+    updateGroupList()
+    updateQuestionList()
+    updateChangeQuestionList()
+})
+
+BackupButton.addEventListener("click",()=>{
+    const Data = new Blob([JSON.stringify(groups)],{
+        type:"application/json"
+    })
+    const URLData = URL.createObjectURL(Data)
+    const Link = document.createElement("a")
+    Link.href = URLData
+    Link.download = "anki-backup.json"
+    Link.click()
+
+    URL.revokeObjectURL(URLData)
 })
 //最後戻る
 const BackHome = dg("back-home")
