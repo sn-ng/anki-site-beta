@@ -586,6 +586,9 @@ function updateShareGroup(){
 
 function createShareText(){
     const SelectedGroup = groups.find(group => group.id === ShareGroup.value)
+    if(!SelectedGroup){
+        return""
+    }
     let ShareText = ""
     SelectedGroup.questions.forEach((question,index)=>{
         ShareText += question.question
@@ -782,6 +785,72 @@ BackupButton.addEventListener("click",()=>{
     Link.click()
 
     URL.revokeObjectURL(URLData)
+})
+
+RestoreButton.addEventListener("click",()=>{
+
+    console.log("復元ボタンが押された！")
+
+    console.log("RestoreFile:",RestoreFile)
+    console.log("選択ファイル:",RestoreFile.files[0])
+
+
+    const File = RestoreFile.files[0]
+
+    if(!File){
+        alert("ファイルを選択してください")
+        return
+    }
+
+    const Reader = new FileReader()
+
+    Reader.onload = ()=>{
+        console.log("読み込み完了！")
+        console.log("ファイルの中身:",Reader.result)
+        try{
+            const RestoredGroups = JSON.parse(Reader.result)
+
+            console.log("② JSON変換完了",RestoredGroups)
+
+            if(!Array.isArray(RestoredGroups)){
+                throw new Error("データ形式が正しくありません")
+            }
+            groups.splice(0,groups.length,...RestoredGroups)
+
+            console.log("③ groups更新完了",groups)
+
+            SaveGroups()
+
+            console.log("④ 保存完了")
+
+            SeeFirst()
+            updateShareGroup()
+            if(groups.length > 0){
+                ShareGroup.value = groups[0].id
+            }
+            updateShareText()
+            console.log("⑤ 画面更新完了")
+            alert("復元しました")
+        }catch(error){
+            alert("復元に失敗しました。正しいバックアップファイルか確認してください")
+            console.error(error)
+        }
+    }
+    Reader.onerror = ()=>{
+        console.log("読み込みエラー！",Reader.error)
+    }
+
+    Reader.onloadend = ()=>{
+        console.log("読み込み処理終了")
+    }
+
+    console.log("読み込み開始！")
+
+    Reader.readAsText(File)
+
+    console.log("readAsText実行後！")
+    
+
 })
 //最後戻る
 const BackHome = dg("back-home")
