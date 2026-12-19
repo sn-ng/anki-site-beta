@@ -32,6 +32,11 @@ const Card = document.querySelector(".card")
 //画像関係の定義
 const NewQuestionImage = document.getElementById("new-question-image")
 let NewQuestionImageData = null
+const ChangeImagePreview = document.createElement("img")
+
+ChangeImagePreview.id = "change-image-preview"
+
+
 
 const ResetNewQuestionImage = document.getElementById("reset-new-question-image")
 const QuestionImage = document.getElementById("question-image")
@@ -183,7 +188,7 @@ function ankistart (){
 //NewQuestionImage.files：選択されたファイルの一覧
 //NewQuestionImage.files[0]：実際に選択されたファイル
 //Reader.result は FileReaderが読み込み終わったファイルの内容を格納する場所
-
+/*
 NewQuestionImage.addEventListener("change",()=>{
     const Reader = new FileReader() //これでファイルを読み込むためのオブジェクトを作れる
     Reader.onload = () => {
@@ -211,6 +216,26 @@ if(NewQuestionImage.files[0] === undefined){
 ResetNewQuestionImage.addEventListener("click",()=>{
     NewQuestionImage.value = ""
     NewQuestionImageData = null
+})*/
+NewQuestionImage.addEventListener("change",()=>{
+    const File = NewQuestionImage.files[0]
+    NewQuestionImageData = null
+    if(!File){
+        updateDecisionButton()
+        return
+    }
+    const Reader = new FileReader()
+    Reader.onload = ()=>{
+        NewQuestionImageData = Reader.result
+        updateDecisionButton()
+        console.log("画像読み込み完了")
+    }
+    Reader.onerror = ()=>{
+        alert("画像の読み込みに失敗しました")
+        NewQuestionImageData = null
+        updateDecisionButton()
+    }
+    Reader.readAsDataURL(File)
 })
 
 //=====================================================================
@@ -317,7 +342,7 @@ function updateNewQuestionList(){
 
 function updateDecisionButton(){
 
-    if(NewQuestion.value === "" || NewAnswer.value === ""){
+    if(NewQuestion.value === "" || NewAnswer.value === "" || (NewQuestionImage.files.length >0 && NewQuestionImageData === null)){
         DecisionNewQuestion.disabled = true
     }else{
         DecisionNewQuestion.disabled = false
@@ -345,6 +370,8 @@ DecisionNewQuestion.addEventListener("click",()=>{
     checked:false,
     image:NewQuestionImageData
     })
+    NewQuestionImage.value = ""
+    NewQuestionImageData = null
     NewQuestion.value = ""
     NewAnswer.value = ""
     SaveGroups()
@@ -408,6 +435,12 @@ function updateQuestionList(){
         })
     })
 }
+
+ChangeImageBox.insertAdjacentElement(
+    "beforebegin",
+    ChangeImagePreview
+)
+
 SelectChangeQuestionButton.addEventListener("click",()=>{
     ChangeQuestionScreen.style.display = "block"
     KeepChangeGroupButton.style.display = "block"
@@ -416,16 +449,28 @@ SelectChangeQuestionButton.addEventListener("click",()=>{
     return group.id === SelectedQuestionInfo[0]
     })
     const SelectedQuestion = SelectedGroup.questions[SelectedQuestionInfo[1]]
+    if(SelectedQuestion.image){
+    ChangeImagePreview.src = SelectedQuestion.image
+    ChangeImagePreview.style.display = "block"
+    }else{
+    ChangeImagePreview.style.display = "none"
+    }
     EditingQuestion = SelectedQuestion
     EditingGroup = SelectedGroup
     EditingQuestionIndex = SelectedQuestionInfo[1]
+
+      
 
     //入力欄への反映
     ChangeQuestionBox.value = SelectedQuestion.question
     ChangeAnswerBox.value = SelectedQuestion.answer
     ChangeGroupBox.value = SelectedGroup.id
+
+    ChangeImageBox.value = ""
 })
+
 KeepChangeGroupButton.addEventListener("click",()=>{
+    console.log("保存ボタンが押された！")
     EditingQuestion.question = ChangeQuestionBox.value
     EditingQuestion.answer = ChangeAnswerBox.value
     if(EditingGroup.id !== ChangeGroupBox.value){
@@ -437,7 +482,32 @@ KeepChangeGroupButton.addEventListener("click",()=>{
         NewGroup.questions.push(EditingQuestion)
     }
     
+    const SaveChange = ()=>{
+        SaveGroups()
+        alert("変更を保存しました")
+        ChangeQuestionScreen.style.display = "none"
+        KeepChangeGroupButton.style.display ="none"
 
+        updateShareText()
+        updateChangeQuestionList()
+        updateQuestionList()
+    }
+
+    const File = ChangeImageBox.files[0]
+    if(File){
+        const Reader = new FileReader()
+        Reader.onload = ()=>{
+            EditingQuestion.image = Reader.result
+            SaveChange()
+        }
+        Reader.onerror = ()=>{
+            alert("画像の読み込みに失敗しました")
+        }
+        Reader.readAsDataURL(File)
+    }else{
+        SaveChange()
+    }
+    /*
     if(ChangeImageBox.files[0]){
         const Reader = new FileReader()
         Reader.onload = () => {
@@ -455,7 +525,7 @@ KeepChangeGroupButton.addEventListener("click",()=>{
     }
     Reader.readAsDataURL(ChangeImageBox.files[0])
     SaveGroups()
-    updateShareText()
+    updateShareText()*/
 })
 DestroyQuestionButton.addEventListener("click",()=>{
     if(confirm("本当に削除しますか？")){
@@ -851,6 +921,22 @@ RestoreButton.addEventListener("click",()=>{
     console.log("readAsText実行後！")
     
 
+})
+
+ChangeImageBox.addEventListener("change",()=>{
+    const File = ChangeImageBox.files[0]
+
+    if(!File){
+        return
+    }
+
+    const Reader = new FileReader()
+
+    Reader.onload = ()=>{
+        ChangeImagePreview.src = Reader.result
+        ChangeImagePreview.style.display = "block"
+    }
+    Reader.readAsDataURL(File)
 })
 //最後戻る
 const BackHome = dg("back-home")
